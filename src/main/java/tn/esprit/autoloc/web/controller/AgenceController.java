@@ -15,11 +15,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.autoloc.calcul.VehiculeOffre;
+import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.service.IAgenceEmployeService;
 import tn.esprit.autoloc.service.IAgenceService;
 import tn.esprit.autoloc.service.IAgenceSimulationService;
 import tn.esprit.autoloc.web.dto.AgenceDto;
+import tn.esprit.autoloc.web.dto.AgenceEmployesDto;
 import tn.esprit.autoloc.web.mapper.AgenceMapper;
+import tn.esprit.autoloc.web.mapper.EmployeMapper;
 
 import java.util.List;
 
@@ -33,6 +36,7 @@ public class AgenceController {
     private final IAgenceSimulationService simulationService;
     private final IAgenceEmployeService agenceEmployeService;
     private final AgenceMapper agenceMapper;
+    private final EmployeMapper employeMapper;
 
     @GetMapping
     public List<AgenceDto> findAll() {
@@ -71,7 +75,10 @@ public class AgenceController {
 
     // ---- Chapitre 9 ----
     @PutMapping("{id}/employes")
-    public AgenceDto updateAvecEmployes(@PathVariable Long id, @Valid @RequestBody AgenceDto dto) {
-        return agenceMapper.toDto(agenceEmployeService.updateAvecEmployes(id, agenceMapper.toEntity(dto)));
+    public AgenceDto updateAvecEmployes(@PathVariable Long id,
+                                        @Valid @RequestBody AgenceEmployesDto dto) {
+        Agence data = agenceMapper.toEntity(dto);
+        data.setEmployes(employeMapper.toEntityList(dto.getEmployes()));
+        return agenceMapper.toDto(agenceEmployeService.updateAvecEmployes(id, data));
     }
 }
