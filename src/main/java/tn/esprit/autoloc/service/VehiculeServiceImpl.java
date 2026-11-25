@@ -1,30 +1,56 @@
 package tn.esprit.autoloc.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import tn.esprit.autoloc.calcul.OffreStrategy;
+import tn.esprit.autoloc.calcul.VehiculeOffre;
+import tn.esprit.autoloc.domain.Equipement;
 import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.repository.IEquipementRepository;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
 import tn.esprit.autoloc.utils.Utils;
 
-@Service
-public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long> implements IVehiculeService {
+import java.util.Map;
 
-    public VehiculeServiceImpl(IVehiculeRepository repository) {
+@Service
+public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long>
+        implements IVehiculeService {
+
+    private final IAgenceRepository agenceRepository;
+    private final IEquipementRepository equipementRepository;
+    private final Map<String, OffreStrategy> strategies;
+
+    public VehiculeServiceImpl(
+            IVehiculeRepository repository,
+            IAgenceRepository agenceRepository,
+            IEquipementRepository equipementRepository,
+            Map<String, OffreStrategy> strategies) {
+
         super(repository);
+        this.agenceRepository = agenceRepository;
+        this.equipementRepository = equipementRepository;
+        this.strategies = strategies;
     }
 
     @Override
     public boolean check(Vehicule v, boolean isNew) {
-        if (v == null) return false;
-        if (!Utils.isNotEmpty(v.getMarque())) return false;
-        if (isNew && v.getIdVehicule() != null) return false;
-        return true;
+        return v != null
+                && Utils.isNotEmpty(v.getMarque())
+                && (!isNew || v.getIdVehicule() == null);
     }
 
     @Override
-    public String getEntityName() { return "Vehicule"; }
+    public String getEntityName() {
+        return "Vehicule";
+    }
 
     @Override
-    public Long getId(Vehicule entity) { return entity.getIdVehicule(); }
+    public Long getId(Vehicule entity) {
+        return entity.getIdVehicule();
+    }
 
     @Override
     public void setFields(Vehicule source, Vehicule target) {
@@ -32,6 +58,68 @@ public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long> impl
         target.setModele(source.getModele());
         target.setImmatriculation(source.getImmatriculation());
         target.setCategorie(source.getCategorie());
+        target.setTarifJournalier(source.getTarifJournalier());
         target.setStatut(source.getStatut());
+    }
+
+    @Override
+    public double calculTarif(Vehicule v, int jours, VehiculeOffre offre) {
+
+        if (jours <= 0) {
+            throw new IllegalArgumentException("Le nombre de jours doit être positif");
+        }
+
+        if (v == null || v.getTarifJournalier() == null) {
+            throw new IllegalArgumentException("Le véhicule ou son tarif est invalide");
+        }
+
+        if (offre == null) {
+            throw new IllegalArgumentException("L'offre ne doit pas être null");
+        }
+
+        OffreStrategy strategy = strategies.get(offre.getBeanName());
+
+        if (strategy == null) {
+            throw new IllegalArgumentException("Aucune stratégie trouvée pour cette offre");
+        }
+
+        return strategy.calculer(v.getTarifJournalier().doubleValue(), jours);
+    }
+
+    @Override
+    @Transactional
+    public void desaffecter(Long id) {
+        Vehicule vehicule = findById(id);
+        vehicule.setAgence(null);
+    }
+
+    @Override
+    @Transactional
+    public void affecterAgence(Long vehiculeId, Long agenceId) {
+
+        Vehicule vehicule = findById(vehiculeId);
+
+        var agence = agenceRepository.findById(agenceId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Agence", agenceId.toString()));
+
+        vehicule.setAgence(agence);
+    }
+
+    @Override
+    @Transactional
+    public void affecterEquipement(Long vehiculeId, Long equipementId) {
+
+        Vehicule vehicule = findById(vehiculeId);
+
+        Equipement equipement = equipementRepository.findById(equipementId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Equipement", equipementId.toString()));
+
+        if (vehicule.getEquipements().contains(equipement)) {
+            return;
+        }
+
+        vehicule.getEquipements().add(equipement);
     }
 }

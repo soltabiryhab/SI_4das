@@ -16,8 +16,7 @@ public class ClientServiceImpl extends GenericServiceImpl<Client, Long> implemen
     public boolean check(Client c, boolean isNew) {
         if (c == null) return false;
         if (!Utils.isNotEmpty(c.getNom())) return false;
-        if (isNew && c.getIdClient() != null) return false;
-        return true;
+        return !(isNew && c.getIdClient() != null);
     }
 
     @Override

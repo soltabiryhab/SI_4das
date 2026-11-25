@@ -1,7 +1,10 @@
 package tn.esprit.autoloc.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,19 +43,21 @@ public class Vehicule {
     // Un véhicule peut exister sans agence
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "id_agence")
+    @JsonIgnoreProperties({"vehicules", "hibernateLazyInitializer", "handler"})
     private Agence agence;
 
-    // Chargement non lié, suppression en cascade
     @OneToMany(mappedBy = "vehicule", cascade = CascadeType.REMOVE, fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<Reservation> reservations = new ArrayList<>();
 
     @OneToMany(mappedBy = "vehicule", fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<Maintenance> maintenances = new ArrayList<>();
 
-    // Chargements et suppressions non liés
     @ManyToMany
     @JoinTable(name = "vehicule_equipement",
             joinColumns = @JoinColumn(name = "id_vehicule"),
             inverseJoinColumns = @JoinColumn(name = "id_equipement"))
+    @JsonIgnoreProperties("vehicules")
     private List<Equipement> equipements = new ArrayList<>();
 }

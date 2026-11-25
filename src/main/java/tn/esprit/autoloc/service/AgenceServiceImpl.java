@@ -1,26 +1,44 @@
+
 package tn.esprit.autoloc.service;
 
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import tn.esprit.autoloc.calcul.VehiculeOffre;
 import tn.esprit.autoloc.domain.Agence;
+import tn.esprit.autoloc.domain.Employe;
+import tn.esprit.autoloc.io.RapportConsole;
+import tn.esprit.autoloc.io.RapportFactory;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.utils.Utils;
 
+import java.util.List;
+
 @Service
 @Primary
-public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implements IAgenceService {
+public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
+        implements IAgenceService, IAgenceSimulationService, IAgenceEmployeService {
 
-    public AgenceServiceImpl(IAgenceRepository repository) {
+    private final IVehiculeService vehiculeService;
+    private final IEmployeeService employeService;
+
+    public AgenceServiceImpl(
+            IAgenceRepository repository,
+            IVehiculeService vehiculeService,
+            IEmployeeService employeService) {
+
         super(repository);
+        this.vehiculeService = vehiculeService;
+        this.employeService = employeService;
     }
 
     @Override
     public boolean check(Agence agence, boolean isNew) {
-        if (agence == null) return false;
-        if (!Utils.isNotEmpty(agence.getNom())) return false;
-        if (!Utils.isNotEmpty(agence.getAdresse())) return false;
-        if (isNew && agence.getIdAgence() != null) return false;
-        return true;
+        return agence != null
+                && Utils.isNotEmpty(agence.getNom())
+                && Utils.isNotEmpty(agence.getAdresse())
+                && (!isNew || agence.getIdAgence() == null);
     }
 
     @Override
@@ -44,6 +62,59 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
     @Override
     public boolean hasVehicles(Long id) {
         Agence agence = findById(id);
-        return agence.getVehicules() != null && !agence.getVehicules().isEmpty();
+
+        return agence.getVehicules() != null
+                && !agence.getVehicules().isEmpty();
+    }
+
+    // ---------- Chapitre 8 ----------
+
+    @Override
+    @Transactional(readOnly = true)
+    public String simuler(Long id, int jours, VehiculeOffre offre) {
+
+        Agence agence = findById(id);
+
+        double total = agence.getVehicules().stream()
+                .mapToDouble(v -> vehiculeService.calculTarif(v, jours, offre))
+                .sum();
+
+        return RapportFactory.creer(RapportConsole.class)
+                .generer(agence, total);
+    }
+
+    // ---------- Chapitre 9 ----------
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Agence updateAvecEmployes(Long id, Agence data) {
+
+        // 1. Récupérer l'agence existante
+        Agence agence = findById(id);
+
+        // 2. Vérifier les données
+        if (!check(data, false)) {
+            throw new IllegalArgumentException(
+                    "Les données de " + getEntityName() + " sont invalides"
+            );
+        }
+
+        // 3. Mettre à jour les informations de l'agence
+        setFields(data, agence);
+
+        // 4. Récupérer les nouveaux employés
+        List<Employe> nouveaux = data.getEmployes();
+
+        // 5. Ajouter les employés
+        for (Employe e : nouveaux) {
+            agence.addEmploye(e);
+            employeService.create(e);
+        }
+
+        // 6. Mettre à jour l'effectif
+        agence.setEffectif(agence.getEffectif() + nouveaux.size());
+
+        // 7. Sauvegarder l'agence
+        return repository.save(agence);
     }
 }

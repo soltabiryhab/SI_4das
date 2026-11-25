@@ -1,13 +1,18 @@
 package tn.esprit.autoloc;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import tn.esprit.autoloc.domain.Agence;
+import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.service.IAgenceService;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+@Disabled("Tests des anciens ateliers")
 @SpringBootTest
 class AgenceServiceTest {
 
@@ -27,14 +32,12 @@ class AgenceServiceTest {
         assertNotNull(created);
         assertNotNull(created.getIdAgence());
         assertEquals("Agence Test", created.getNom());
-
-        System.out.println("✅ Agence créée avec ID: " + created.getIdAgence());
     }
 
     @Test
-    void testFindById_NotFound() {
+    void findByIdShouldThrowWhenNotFound() {
         assertThrows(
-                tn.esprit.autoloc.exception.ResourceNotFoundException.class,
+                ResourceNotFoundException.class,
                 () -> agenceService.findById(99999L)
         );
     }

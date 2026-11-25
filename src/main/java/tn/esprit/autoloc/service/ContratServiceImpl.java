@@ -16,8 +16,7 @@ public class ContratServiceImpl extends GenericServiceImpl<Contrat, Long> implem
         if (c == null) return false;
         if (c.getDateSignature() == null) return false;
         if (c.getMontantTotal() == null) return false;
-        if (isNew && c.getIdContrat() != null) return false;
-        return true;
+        return !(isNew && c.getIdContrat() != null);
     }
 
     @Override
@@ -34,6 +33,5 @@ public class ContratServiceImpl extends GenericServiceImpl<Contrat, Long> implem
     public void setFields(Contrat source, Contrat target) {
         target.setDateSignature(source.getDateSignature());
         target.setMontantTotal(source.getMontantTotal());
-        // ⚠️ NE PAS copier paiements (relation)
     }
 }

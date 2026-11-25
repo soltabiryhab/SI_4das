@@ -17,8 +17,7 @@ public class EmployeeServiceImpl extends GenericServiceImpl<Employe, Long> imple
         if (e == null) return false;
         if (!Utils.isNotEmpty(e.getNom())) return false;
         if (!Utils.isNotEmpty(e.getPrenom())) return false;
-        if (isNew && e.getIdEmploye() != null) return false;
-        return true;
+        return !(isNew && e.getIdEmploye() != null);
     }
 
     @Override
