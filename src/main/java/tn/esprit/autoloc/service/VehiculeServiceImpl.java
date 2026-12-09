@@ -5,7 +5,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import tn.esprit.autoloc.calcul.OffreStrategy;
 import tn.esprit.autoloc.calcul.VehiculeOffre;
+import tn.esprit.autoloc.domain.CategorieVehicule;
 import tn.esprit.autoloc.domain.Equipement;
+import tn.esprit.autoloc.domain.StatutVehicule;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IAgenceRepository;
@@ -13,12 +15,16 @@ import tn.esprit.autoloc.repository.IEquipementRepository;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
 import tn.esprit.autoloc.utils.Utils;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 @Service
 public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long>
         implements IVehiculeService {
 
+    private final IVehiculeRepository vehiculeRepository;
     private final IAgenceRepository agenceRepository;
     private final IEquipementRepository equipementRepository;
     private final Map<String, OffreStrategy> strategies;
@@ -30,6 +36,7 @@ public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long>
             Map<String, OffreStrategy> strategies) {
 
         super(repository);
+        this.vehiculeRepository = repository;
         this.agenceRepository = agenceRepository;
         this.equipementRepository = equipementRepository;
         this.strategies = strategies;
@@ -121,5 +128,48 @@ public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long>
         }
 
         vehicule.getEquipements().add(equipement);
+    }
+
+    // ---------- Chapitre 11 ----------
+
+    @Override
+    public List<Vehicule> findByTarifMin(BigDecimal tarif) {
+        return vehiculeRepository.findByTarifJournalierGreaterThanEqualOrderByTarifJournalierDesc(tarif);
+    }
+
+    @Override
+    public Vehicule findByImmatriculation(String immatriculation) {
+        return vehiculeRepository.findByImmatriculationJpql(immatriculation)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicule", "immatriculation", immatriculation));
+    }
+
+    @Override
+    public List<Vehicule> findByAgenceEffectifMin(int effectif) {
+        return vehiculeRepository.findByAgenceEffectifMin(effectif);
+    }
+
+    @Override
+    public List<String> findMarques() {
+        return vehiculeRepository.findAllMarques();
+    }
+
+    @Override
+    public List<Vehicule> findTarifSuperieurMoyenne() {
+        return vehiculeRepository.findTarifSuperieurMoyenne();
+    }
+
+    @Override
+    @Transactional
+    public Vehicule createDefault() {
+        LocalDate today = LocalDate.now();
+        Vehicule v = new Vehicule();
+        // date du jour dans l'immatriculation, compatible avec le format du DTO : "343 TUN 2026"
+        v.setImmatriculation(String.format("%03d TUN %d", today.getDayOfYear(), today.getYear()));
+        v.setMarque("Inconnue");
+        v.setModele("Inconnu");
+        v.setCategorie(CategorieVehicule.ECONOMIQUE);
+        v.setTarifJournalier(BigDecimal.ONE);
+        v.setStatut(StatutVehicule.DISPONIBLE);
+        return create(v);
     }
 }

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.autoloc.calcul.VehiculeOffre;
 import tn.esprit.autoloc.domain.Agence;
+import tn.esprit.autoloc.repository.dto.AgenceVehiculeCount;
 import tn.esprit.autoloc.service.IAgenceEmployeService;
 import tn.esprit.autoloc.service.IAgenceService;
 import tn.esprit.autoloc.service.IAgenceSimulationService;
@@ -80,5 +81,21 @@ public class AgenceController {
         Agence data = agenceMapper.toEntity(dto);
         data.setEmployes(employeMapper.toEntityList(dto.getEmployes()));
         return agenceMapper.toDto(agenceEmployeService.updateAvecEmployes(id, data));
+    }
+
+    // ---- Chapitre 11 ----
+    @GetMapping("nom/{nom}")
+    public AgenceDto findByNom(@PathVariable String nom) {
+        return agenceMapper.toDto(agenceService.findByNom(nom));
+    }
+
+    @GetMapping("search")
+    public List<AgenceDto> searchByAdresse(@RequestParam String adresse) {
+        return agenceMapper.toDtoList(agenceService.findByAdresse(adresse));
+    }
+
+    @GetMapping("vehicules-count")
+    public List<AgenceVehiculeCount> findAgencesWithVehiculeCount() {
+        return agenceService.findAgencesWithVehiculeCount();
     }
 }

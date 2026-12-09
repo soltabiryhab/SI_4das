@@ -1,4 +1,3 @@
-
 package tn.esprit.autoloc.service;
 
 import org.springframework.context.annotation.Primary;
@@ -8,9 +7,12 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.calcul.VehiculeOffre;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
+import tn.esprit.autoloc.exception.MultipleResultsException;
+import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.io.RapportConsole;
 import tn.esprit.autoloc.io.RapportFactory;
 import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.repository.dto.AgenceVehiculeCount;
 import tn.esprit.autoloc.utils.Utils;
 
 import java.util.List;
@@ -20,6 +22,7 @@ import java.util.List;
 public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
         implements IAgenceService, IAgenceSimulationService, IAgenceEmployeService {
 
+    private final IAgenceRepository agenceRepository;
     private final IVehiculeService vehiculeService;
     private final IEmployeeService employeService;
 
@@ -29,6 +32,7 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
             IEmployeeService employeService) {
 
         super(repository);
+        this.agenceRepository = repository;
         this.vehiculeService = vehiculeService;
         this.employeService = employeService;
     }
@@ -116,5 +120,29 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
 
         // 7. Sauvegarder l'agence
         return repository.save(agence);
+    }
+
+    // ---------- Chapitre 11 ----------
+
+    @Override
+    public Agence findByNom(String nom) {
+        List<Agence> result = agenceRepository.findAllByNom(nom);
+        if (result.isEmpty()) {
+            throw new ResourceNotFoundException("Agence", "nom", nom);
+        }
+        if (result.size() > 1) {
+            throw new MultipleResultsException("Agence", "nom", nom, result.size());
+        }
+        return result.get(0);
+    }
+
+    @Override
+    public List<Agence> findByAdresse(String adresse) {
+        return agenceRepository.findByAdresseContainingIgnoreCase(adresse);
+    }
+
+    @Override
+    public List<AgenceVehiculeCount> findAgencesWithVehiculeCount() {
+        return agenceRepository.findAgencesWithVehiculeCount();
     }
 }
