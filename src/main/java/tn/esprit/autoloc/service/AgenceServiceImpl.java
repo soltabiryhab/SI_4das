@@ -1,6 +1,7 @@
 package tn.esprit.autoloc.service;
 
 import org.springframework.context.annotation.Primary;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -9,8 +10,10 @@ import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.exception.MultipleResultsException;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
-import tn.esprit.autoloc.io.RapportConsole;
-import tn.esprit.autoloc.io.RapportFactory;
+import tn.esprit.autoloc.io.AgenceReporterFactory;
+import tn.esprit.autoloc.io.IAgenceReporter;
+import tn.esprit.autoloc.io.ReportBehavior;
+import tn.esprit.autoloc.io.ReportType;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.repository.dto.AgenceVehiculeCount;
 import tn.esprit.autoloc.utils.Utils;
@@ -71,20 +74,27 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
                 && !agence.getVehicules().isEmpty();
     }
 
-    // ---------- Chapitre 8 ----------
+    // ---------- Chapitre 8 (corrigé avec le nouveau package io) ----------
 
     @Override
+    @ReportBehavior(type = ReportType.STRING)
     @Transactional(readOnly = true)
     public String simuler(Long id, int jours, VehiculeOffre offre) {
 
+        IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
+
         Agence agence = findById(id);
+
+        reporter.putHeader("Agence #" + agence.getIdAgence() + " | " + agence.getNom()
+                + " | Tel: " + agence.getTelephone());
 
         double total = agence.getVehicules().stream()
                 .mapToDouble(v -> vehiculeService.calculTarif(v, jours, offre))
                 .sum();
 
-        return RapportFactory.creer(RapportConsole.class)
-                .generer(agence, total);
+        reporter.putTarif("\nTotal tarifs : " + total);
+
+        return reporter.getString();
     }
 
     // ---------- Chapitre 9 ----------
@@ -144,5 +154,31 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
     @Override
     public List<AgenceVehiculeCount> findAgencesWithVehiculeCount() {
         return agenceRepository.findAgencesWithVehiculeCount();
+    }
+
+    // ---------- Chapitre 12 : rapport périodique ----------
+
+    @Override
+    @ReportBehavior(type = ReportType.LOGGER)
+    @Scheduled(fixedRate = 15_000)
+    @Transactional(readOnly = true)
+    public void checkEffectif() {
+
+        IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
+
+        reporter.putHeader("=== Contrôle de l'effectif des agences ===");
+
+        int incoherences = 0;
+        for (AgenceVehiculeCount a : agenceRepository.findAgencesWithVehiculeCount()) {
+            if (a.effectif() != a.nbEmployes()) {
+                reporter.putEffectif("Incohérence : agence '" + a.nom() + "' (id=" + a.idAgence()
+                        + ") effectif=" + a.effectif() + " mais " + a.nbEmployes() + " employé(s)");
+                incoherences++;
+            }
+        }
+
+        if (incoherences == 0) {
+            reporter.putEffectif("Aucune incohérence détectée");
+        }
     }
 }

@@ -9,18 +9,21 @@ import tn.esprit.autoloc.repository.dto.AgenceVehiculeCount;
 
 public interface IAgenceRepository extends JpaRepository<Agence, Long> {
 
-    // étape 3 : List => on détecte 0 (introuvable) et >1 (non unique)
+    // chap 11 : List => détecte 0 (introuvable) et >1 (non unique)
     List<Agence> findAllByNom(String nom);
 
-    // étape 6
+    // chap 11
     List<Agence> findByAdresseContainingIgnoreCase(String adresse);
 
-    // étape 15 (DTO de l'étape 14)
+    // chap 11 + 12 : DTO avec effectif, nb véhicules, nb employés
     @Query("""
-        select new tn.esprit.autoloc.repository.dto.AgenceVehiculeCount(a.idAgence, a.nom, count(v))
+        select new tn.esprit.autoloc.repository.dto.AgenceVehiculeCount(
+            a.idAgence, a.nom, a.effectif,
+            count(distinct v.idVehicule), count(distinct e.idEmploye))
         from Agence a
         left join a.vehicules v
-        group by a.idAgence, a.nom
+        left join a.employes e
+        group by a.idAgence, a.nom, a.effectif
         order by a.nom
         """)
     List<AgenceVehiculeCount> findAgencesWithVehiculeCount();

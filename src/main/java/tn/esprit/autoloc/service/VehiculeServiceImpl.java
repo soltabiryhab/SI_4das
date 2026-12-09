@@ -17,6 +17,7 @@ import tn.esprit.autoloc.utils.Utils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -161,7 +162,7 @@ public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long>
     @Override
     @Transactional
     public Vehicule createDefault() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
         Vehicule v = new Vehicule();
         // date du jour dans l'immatriculation, compatible avec le format du DTO : "343 TUN 2026"
         v.setImmatriculation(String.format("%03d TUN %d", today.getDayOfYear(), today.getYear()));
@@ -170,6 +171,6 @@ public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long>
         v.setCategorie(CategorieVehicule.ECONOMIQUE);
         v.setTarifJournalier(BigDecimal.ONE);
         v.setStatut(StatutVehicule.DISPONIBLE);
-        return create(v);
+        return vehiculeRepository.save(v);
     }
 }
