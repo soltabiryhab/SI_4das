@@ -1,10 +1,12 @@
+
 package tn.esprit.autoloc.aspect;
 
 import java.util.logging.Logger;
 
-import org.aspectj.lang.ProceedingJoinPoint;
-import org.aspectj.lang.annotation.Around;
+import org.aspectj.lang.JoinPoint;
+import org.aspectj.lang.annotation.AfterReturning;
 import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.annotation.Before;
 import org.springframework.aop.framework.AopProxyUtils;
 import org.springframework.stereotype.Component;
 
@@ -12,28 +14,36 @@ import org.springframework.stereotype.Component;
 @Component
 public class RepositoryLogging {
 
-    private static final Logger LOGGER = Logger.getLogger(RepositoryLogging.class.getName());
+    private static final Logger LOGGER =
+            Logger.getLogger(RepositoryLogging.class.getName());
 
-    // toutes les méthodes publiques des dépôts Spring Data (héritées ou déclarées)
-    @Around("execution(public * org.springframework.data.repository.Repository+.*(..))")
-    public Object logExecution(ProceedingJoinPoint pjp) throws Throwable {
+    @Before("execution(public * org.springframework.data.repository.Repository+.*(..))")
+    public void logBefore(JoinPoint jp) {
 
-        String cible = repositoryName(pjp) + "." + pjp.getSignature().getName() + "()";
+        String cible = repositoryName(jp)
+                + "." + jp.getSignature().getName() + "()";
 
-        LOGGER.info(() -> "Début " + cible);
-        try {
-            return pjp.proceed();
-        } finally {
-            LOGGER.info(() -> "Fin " + cible);
-        }
+        LOGGER.info("Debut " + cible);
     }
 
-    private String repositoryName(ProceedingJoinPoint pjp) {
-        for (Class<?> i : AopProxyUtils.proxiedUserInterfaces(pjp.getThis())) {
+    @AfterReturning("execution(public * org.springframework.data.repository.Repository+.*(..))")
+    public void logAfter(JoinPoint jp) {
+
+        String cible = repositoryName(jp)
+                + "." + jp.getSignature().getName() + "()";
+
+        LOGGER.info("Fin " + cible);
+    }
+
+    private String repositoryName(JoinPoint jp) {
+
+        for (Class<?> i : AopProxyUtils.proxiedUserInterfaces(jp.getThis())) {
+
             if (i.getName().startsWith("tn.esprit.autoloc.repository")) {
                 return i.getSimpleName();
             }
         }
-        return pjp.getSignature().getDeclaringType().getSimpleName();
+
+        return jp.getSignature().getDeclaringType().getSimpleName();
     }
 }

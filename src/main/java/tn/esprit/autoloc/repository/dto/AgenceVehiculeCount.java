@@ -1,5 +1,9 @@
 package tn.esprit.autoloc.repository.dto;
 
-public record AgenceVehiculeCount(Long idAgence, String nom, int effectif,
-                                  Long nbVehicules, Long nbEmployes) {
+public record AgenceVehiculeCount(
+        Long idAgence,
+        String nom,
+        int effectif,
+        Long nbVehicules,
+        Long nbEmployes) {
 }

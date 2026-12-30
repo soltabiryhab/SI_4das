@@ -3,11 +3,13 @@ package tn.esprit.autoloc.io;
 import java.util.logging.Logger;
 
 public class AgenceHybridReporter implements IAgenceReporter {
-    StringBuilder builder = new StringBuilder();
-    Logger logger = Logger.getLogger(getClass().getName());
+
+    private final StringBuilder builder = new StringBuilder();
+    private static final Logger LOGGER = Logger.getLogger(AgenceHybridReporter.class.getName());
+
     @Override
     public void putHeader(String header) {
-        logger.info(header);
+        LOGGER.info(header);
     }
 
     @Override

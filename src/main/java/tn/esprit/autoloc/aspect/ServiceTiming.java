@@ -1,5 +1,7 @@
 package tn.esprit.autoloc.aspect;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.logging.Logger;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -12,18 +14,30 @@ import org.springframework.stereotype.Component;
 public class ServiceTiming {
 
     private static final Logger LOGGER = Logger.getLogger(ServiceTiming.class.getName());
+    private static final DateTimeFormatter FORMAT =
+            DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
 
     @Around("execution(public * tn.esprit.autoloc.service..*.*(..))")
     public Object mesurer(ProceedingJoinPoint pjp) throws Throwable {
 
-        long debut = System.nanoTime();
+        String cible = pjp.getTarget().getClass().getSimpleName()
+                + "." + pjp.getSignature().getName() + "()";
+
+        LocalDateTime debut = LocalDateTime.now();
+        long debutNano = System.nanoTime();
+
+        LOGGER.info(() -> ">>> Début " + cible
+                + " — heure début : " + debut.format(FORMAT));
+
         try {
             return pjp.proceed();
         } finally {
-            long ms = (System.nanoTime() - debut) / 1_000_000;
-            String cible = pjp.getTarget().getClass().getSimpleName()
-                    + "." + pjp.getSignature().getName() + "()";
-            LOGGER.info(() -> cible + " exécuté en " + ms + " ms");
+            long ms = (System.nanoTime() - debutNano) / 1_000_000;
+            LocalDateTime fin = LocalDateTime.now();
+
+            LOGGER.info(() -> "<<< Fin " + cible
+                    + " — heure fin : " + fin.format(FORMAT)
+                    + " — temps d'exécution : " + ms + " ms");
         }
     }
 }

@@ -1,3 +1,4 @@
+
 package tn.esprit.autoloc.service;
 
 import org.springframework.context.annotation.Primary;
@@ -40,6 +41,8 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
         this.employeService = employeService;
     }
 
+    // ---------- Méthodes générales ----------
+
     @Override
     public boolean check(Agence agence, boolean isNew) {
         return agence != null
@@ -74,7 +77,7 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
                 && !agence.getVehicules().isEmpty();
     }
 
-    // ---------- Chapitre 8 (corrigé avec le nouveau package io) ----------
+    // ---------- Chapitre 8 : Simulation ----------
 
     @Override
     @ReportBehavior(type = ReportType.STRING)
@@ -85,8 +88,11 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
 
         Agence agence = findById(id);
 
-        reporter.putHeader("Agence #" + agence.getIdAgence() + " | " + agence.getNom()
-                + " | Tel: " + agence.getTelephone());
+        reporter.putHeader(
+                "Agence #" + agence.getIdAgence()
+                        + " | " + agence.getNom()
+                        + " | Tel: " + agence.getTelephone()
+        );
 
         double total = agence.getVehicules().stream()
                 .mapToDouble(v -> vehiculeService.calculTarif(v, jours, offre))
@@ -97,7 +103,7 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
         return reporter.getString();
     }
 
-    // ---------- Chapitre 9 ----------
+    // ---------- Chapitre 9 : Mise à jour avec employés ----------
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -132,17 +138,23 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
         return repository.save(agence);
     }
 
-    // ---------- Chapitre 11 ----------
+    // ---------- Chapitre 11 : Recherche ----------
 
     @Override
     public Agence findByNom(String nom) {
+
         List<Agence> result = agenceRepository.findAllByNom(nom);
+
         if (result.isEmpty()) {
             throw new ResourceNotFoundException("Agence", "nom", nom);
         }
+
         if (result.size() > 1) {
-            throw new MultipleResultsException("Agence", "nom", nom, result.size());
+            throw new MultipleResultsException(
+                    "Agence", "nom", nom, result.size()
+            );
         }
+
         return result.get(0);
     }
 
@@ -156,7 +168,7 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
         return agenceRepository.findAgencesWithVehiculeCount();
     }
 
-    // ---------- Chapitre 12 : rapport périodique ----------
+    // ---------- Chapitre 12 : Rapport périodique ----------
 
     @Override
     @ReportBehavior(type = ReportType.LOGGER)
@@ -166,19 +178,30 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
 
         IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
 
-        reporter.putHeader("=== Contrôle de l'effectif des agences ===");
+        reporter.putHeader("=== Verification de l'effectif en cours ===");
 
         int incoherences = 0;
-        for (AgenceVehiculeCount a : agenceRepository.findAgencesWithVehiculeCount()) {
+
+        List<AgenceVehiculeCount> agences =
+                agenceRepository.findAgencesWithVehiculeCount();
+
+        for (AgenceVehiculeCount a : agences) {
+
             if (a.effectif() != a.nbEmployes()) {
-                reporter.putEffectif("Incohérence : agence '" + a.nom() + "' (id=" + a.idAgence()
-                        + ") effectif=" + a.effectif() + " mais " + a.nbEmployes() + " employé(s)");
+
+                reporter.putEffectif(
+                        "Incoherence : agence '" + a.nom()
+                                + "' (id=" + a.idAgence() + ")"
+                                + " effectif=" + a.effectif()
+                                + " mais " + a.nbEmployes() + " employe(s)"
+                );
+
                 incoherences++;
             }
         }
 
         if (incoherences == 0) {
-            reporter.putEffectif("Aucune incohérence détectée");
+            reporter.putEffectif("Aucune incoherence detectee.");
         }
     }
 }
