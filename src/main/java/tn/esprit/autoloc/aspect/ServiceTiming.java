@@ -1,6 +1,7 @@
 package tn.esprit.autoloc.aspect;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.logging.Logger;
 
@@ -23,7 +24,7 @@ public class ServiceTiming {
         String cible = pjp.getTarget().getClass().getSimpleName()
                 + "." + pjp.getSignature().getName() + "()";
 
-        LocalDateTime debut = LocalDateTime.now();
+        LocalDateTime debut = LocalDateTime.now(ZoneId.systemDefault());
         long debutNano = System.nanoTime();
 
         LOGGER.info(() -> ">>> Début " + cible
@@ -33,7 +34,7 @@ public class ServiceTiming {
             return pjp.proceed();
         } finally {
             long ms = (System.nanoTime() - debutNano) / 1_000_000;
-            LocalDateTime fin = LocalDateTime.now();
+            LocalDateTime fin = LocalDateTime.now(ZoneId.systemDefault());
 
             LOGGER.info(() -> "<<< Fin " + cible
                     + " — heure fin : " + fin.format(FORMAT)

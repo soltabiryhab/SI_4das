@@ -1,6 +1,6 @@
-
 package tn.esprit.autoloc.aspect;
 
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.aspectj.lang.JoinPoint;
@@ -23,7 +23,7 @@ public class RepositoryLogging {
         String cible = repositoryName(jp)
                 + "." + jp.getSignature().getName() + "()";
 
-        LOGGER.info("Debut " + cible);
+        LOGGER.log(Level.INFO, "Debut {0}", cible);
     }
 
     @AfterReturning("execution(public * org.springframework.data.repository.Repository+.*(..))")
@@ -32,7 +32,7 @@ public class RepositoryLogging {
         String cible = repositoryName(jp)
                 + "." + jp.getSignature().getName() + "()";
 
-        LOGGER.info("Fin " + cible);
+        LOGGER.log(Level.INFO, "Fin {0}", cible);
     }
 
     private String repositoryName(JoinPoint jp) {
